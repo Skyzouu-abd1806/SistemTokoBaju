@@ -1,31 +1,52 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 export function LoginForm() {
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState<{
-    type: "error" | "info";
-    text: string;
-  } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const trimmedUsername = username.trim();
     if (!trimmedUsername || !password) {
-      setMessage({
-        type: "error",
-        text: "Username dan password wajib diisi.",
-      });
+      setErrorMessage("Username dan password wajib diisi.");
       return;
     }
 
-    setMessage({
-      type: "info",
-      text: `Mencoba masuk sebagai "${trimmedUsername}". Hubungkan form ini ke API autentikasi untuk melanjutkan.`,
-    });
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: trimmedUsername, password }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        redirectTo?: string;
+        message?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setErrorMessage(data.message ?? "Username atau password salah.");
+        return;
+      }
+
+      router.push(data.redirectTo ?? "/admin");
+      router.refresh();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat menghubungi server.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -53,7 +74,7 @@ export function LoginForm() {
             value={username}
             onChange={(e) => {
               setUsername(e.target.value);
-              if (message) setMessage(null);
+              if (errorMessage) setErrorMessage(null);
             }}
             className="w-full rounded-lg border border-[#4a3b2e] bg-[#32261c]/85 px-3.5 py-2.5 text-sm text-[#faf6f0] outline-none transition focus:border-[#f09b42] focus:ring-2 focus:ring-[#f09b42]/25"
           />
@@ -74,31 +95,28 @@ export function LoginForm() {
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
-              if (message) setMessage(null);
+              if (errorMessage) setErrorMessage(null);
             }}
             className="w-full rounded-lg border border-[#4a3b2e] bg-[#32261c]/85 px-3.5 py-2.5 text-sm text-[#faf6f0] outline-none transition focus:border-[#f09b42] focus:ring-2 focus:ring-[#f09b42]/25"
           />
         </div>
 
-        {message && (
+        {errorMessage && (
           <p
-            role="status"
-            className={`rounded-lg px-3 py-2 text-xs ${
-              message.type === "error"
-                ? "border border-red-400/25 bg-red-500/10 text-red-200"
-                : "border border-[#f09b42]/30 bg-[#f09b42]/10 text-[#f8d7b0]"
-            }`}
+            role="alert"
+            className="rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs text-red-200"
           >
-            {message.text}
+            {errorMessage}
           </p>
         )}
 
         <div className="pt-1">
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-lg bg-gradient-to-r from-[#f7bc59] via-[#f49a40] to-[#ec7d36] px-4 py-2.5 text-sm font-semibold text-[#231407] shadow-sm transition hover:brightness-105 active:scale-[0.99]"
+            disabled={isLoading}
+            className="w-full cursor-pointer rounded-lg bg-gradient-to-r from-[#f7bc59] via-[#f49a40] to-[#ec7d36] px-4 py-2.5 text-sm font-semibold text-[#231407] shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
           >
-            Masuk
+            {isLoading ? "Memproses..." : "Masuk"}
           </button>
         </div>
       </form>
