@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Toko Pakaian</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #211811;
+      color: #faf6f0;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 215px;
+      flex-shrink: 0;
+      background-color: #e88239;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      color: #ffffff;
+    }
+
+    .brand {
+      font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      padding: 0 10px 24px;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.95);
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .nav-btn.active {
+      background-color: rgba(255, 255, 255, 0.35);
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .sidebar-footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .role-label {
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .logout-btn {
+      margin-top: 6px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      text-align: left;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .logout-btn:hover {
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 28px 32px;
+      min-width: 0;
+    }
+
+    .page-title {
+      font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #faf6f0;
+    }
+
+    .card {
+      margin-top: 20px;
+      background-color: #2b1f16;
+      border: 1px solid rgba(73, 56, 42, 0.85);
+      border-radius: 12px;
+    }
+
+    .form-card {
+      padding: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .input-field {
+      flex: 1;
+      min-width: 0;
+      background-color: #211811;
+      border: 1px solid #4a3b2e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #faf6f0;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-field::placeholder {
+      color: #7c6d5f;
+    }
+
+    .input-field:focus {
+      border-color: #f09b42;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #231407;
+      background: linear-gradient(90deg, #f7bc59 0%, #f49a40 50%, #ec7d36 100%);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .error-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #f5c2b8;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* Table Card */
+    .table-card {
+      padding: 8px 20px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      padding: 14px 16px 14px 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: #a99b8d;
+      border-bottom: 1px solid rgba(74, 57, 42, 0.7);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(74, 57, 42, 0.5);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody td {
+      padding: 15px 16px 15px 0;
+      font-size: 14px;
+      color: #faf6f0;
+      vertical-align: middle;
+    }
+
+    tbody td:last-child {
+      padding-right: 0;
+      text-align: right;
+    }
+
+    .actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-edit {
+      background-color: #3a2a1e;
+      border: 1px solid #4a3b2e;
+      color: #e8dfd5;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-edit:hover {
+      background-color: #4a3728;
+    }
+
+    .btn-delete {
+      background-color: #f5c2b8;
+      border: none;
+      color: #3b1812;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-delete:hover {
+      filter: brightness(0.95);
+    }
+
+    .btn-save {
+      background: linear-gradient(90deg, #f7bc59 0%, #f49a40 50%, #ec7d36 100%);
+      border: none;
+      color: #231407;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .edit-input {
+      width: 100%;
+      max-width: 260px;
+      background-color: #211811;
+      border: 1px solid #f09b42;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 14px;
+      color: #faf6f0;
+      outline: none;
+    }
+
+    .product-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background-color: #f5efe6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .product-thumb svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .product-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #faf6f0;
+    }
+
+    .product-meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #a99b8d;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 0;
+      color: #a99b8d;
+      font-size: 14px;
+    }
+
+    .info-panel {
+      padding: 24px;
+      color: #d3c7b8;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .info-panel h3 {
+      font-size: 16px;
+      color: #faf6f0;
+      margin-bottom: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background-color: #2b1f16;
+      border: 1px solid #49382a;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-title {
+      font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #faf6f0;
+      margin-bottom: 16px;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .col-span-2 {
+      grid-column: span 2;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: #a99b8d;
+      margin-bottom: 4px;
+    }
+
+    .modal-input,
+    .modal-select {
+      width: 100%;
+      background-color: #211811;
+      border: 1px solid #4a3b2e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      color: #faf6f0;
+      outline: none;
+    }
+
+    .modal-input:focus,
+    .modal-select:focus {
+      border-color: #f09b42;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* Mobile Header */
+    .mobile-header {
+      display: none;
+      background-color: #e88239;
+      color: #ffffff;
+      padding: 14px 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-menu-btn {
+      border: none;
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+
+      .mobile-header {
+        display: flex;
+      }
+
+      .sidebar {
+        display: none;
+        width: 100%;
+        min-height: auto;
+        padding: 16px;
+      }
+
+      .sidebar.open {
+        display: flex;
+      }
+
+      .sidebar .brand {
+        display: none;
+      }
+
+      .main-content {
+        padding: 20px;
+      }
+
+      .form-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .col-span-2 {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="mobile-header">
+    <span class="brand" style="padding: 0; font-size: 20px;">Toko Pakaian</span>
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <h1 class="brand">Toko Pakaian</h1>
+
+    <nav class="nav-menu" aria-label="Menu Admin">
+      <button type="button" class="nav-btn" data-tab="ringkasan">Ringkasan</button>
+      <button type="button" class="nav-btn active" data-tab="kategori">Kategori</button>
+      <button type="button" class="nav-btn" data-tab="produk">Data produk</button>
+      <button type="button" class="nav-btn" data-tab="transaksi">Riwayat transaksi</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <p class="role-label">Administrator</p>
+      <button type="button" class="logout-btn" id="logoutBtn">Keluar</button>
+    </div>
+  </aside>
+
+  <main class="main-content" id="mainContent">
+    <!-- Section Kategori Pakaian -->
+    <section id="kategoriSection">
+      <h2 class="page-title">Kategori pakaian</h2>
+
+      <form class="card form-card" id="categoryForm" novalidate>
+        <div class="form-row">
+          <input
+            type="text"
+            id="categoryInput"
+            class="input-field"
+            placeholder="Nama kategori baru"
+            aria-label="Nama kategori baru"
+          />
+          <button type="submit" class="btn-primary">Tambah kategori</button>
+        </div>
+        <p class="error-msg" id="errorMsg" role="alert"></p>
+      </form>
+
+      <div class="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th>Jumlah produk</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="categoryTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section Data Produk -->
+    <section id="produkSection" style="display: none;">
+      <h2 class="page-title">Data produk</h2>
+
+      <div class="card form-card">
+        <div class="form-row">
+          <input
+            type="text"
+            id="productSearchInput"
+            class="input-field"
+            placeholder="Cari nama atau kode..."
+            aria-label="Cari nama atau kode produk"
+          />
+          <button type="button" class="btn-primary" id="openAddProductBtn">
+            Tambah produk
+          </button>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Foto</th>
+              <th>Produk</th>
+              <th>Kategori</th>
+              <th>Harga</th>
+              <th>Stok</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="productTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section Tab Lain -->
+    <section id="otherSection" style="display: none;">
+      <h2 class="page-title" id="otherTitle">Ringkasan</h2>
+      <div class="card info-panel">
+        <h3 id="otherSubtitle">Bagian Ringkasan</h3>
+        <p style="margin-bottom: 16px;">
+          Halaman ini adalah placeholder navigasi. Anda dapat berpindah ke <strong>Kategori</strong> atau <strong>Data produk</strong> melalui sidebar atau tombol di bawah.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn-primary" id="backToCategoryBtn">
+            Buka Kategori pakaian
+          </button>
+          <button type="button" class="btn-edit" id="backToProductBtn" style="padding: 10px 16px; font-size: 13.5px;">
+            Buka Data produk
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Tambah / Ubah Produk -->
+  <div class="modal-backdrop" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="productModalTitle">Tambah produk baru</h3>
+      <form id="productModalForm" novalidate>
+        <div class="modal-grid">
+          <div>
+            <label class="field-label" for="prodCode">Kode</label>
+            <input type="text" id="prodCode" class="modal-input" placeholder="P006" />
+          </div>
+          <div class="col-span-2">
+            <label class="field-label" for="prodName">Nama produk</label>
+            <input type="text" id="prodName" class="modal-input" placeholder="Contoh: Kemeja Linen" />
+          </div>
+        </div>
+
+        <div class="modal-grid">
+          <div>
+            <label class="field-label" for="prodCategory">Kategori</label>
+            <select id="prodCategory" class="modal-select"></select>
+          </div>
+          <div>
+            <label class="field-label" for="prodSize">Ukuran</label>
+            <input type="text" id="prodSize" class="modal-input" placeholder="M / L / All Size" />
+          </div>
+          <div>
+            <label class="field-label" for="prodColor">Warna</label>
+            <input type="text" id="prodColor" class="modal-input" placeholder="Putih" />
+          </div>
+        </div>
+
+        <div class="modal-grid">
+          <div>
+            <label class="field-label" for="prodPrice">Harga (Rp)</label>
+            <input type="number" id="prodPrice" class="modal-input" min="0" placeholder="120000" />
+          </div>
+          <div>
+            <label class="field-label" for="prodStock">Stok</label>
+            <input type="number" id="prodStock" class="modal-input" min="0" placeholder="15" />
+          </div>
+          <div>
+            <label class="field-label" for="prodIcon">Ikon Foto</label>
+            <select id="prodIcon" class="modal-select">
+              <option value="shirt">Kemeja</option>
+              <option value="tshirt">Kaos</option>
+              <option value="hijab">Hijab</option>
+              <option value="pants">Celana</option>
+              <option value="dress">Dress</option>
+              <option value="jacket">Jaket</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="error-msg" id="productModalError" role="alert"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-edit" id="cancelProductModalBtn" style="padding: 8px 16px;">Batal</button>
+          <button type="submit" class="btn-primary" style="padding: 8px 18px;">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY_STORAGE_KEY = "toko_pakaian_categories_html";
+    const PRODUCT_STORAGE_KEY = "toko_pakaian_products_html";
+
+    const INITIAL_CATEGORIES = [
+      { id: "cat-1", name: "Pria", productCount: 2 },
+      { id: "cat-2", name: "Wanita", productCount: 2 },
+      { id: "cat-3", name: "Unisex", productCount: 1 },
+    ];
+
+    const INITIAL_PRODUCTS = [
+      { id: "prod-1", code: "P001", name: "Kemeja Oxford", category: "Pria", size: "M", color: "Putih", price: 120000, stock: 15, iconType: "shirt" },
+      { id: "prod-2", code: "P002", name: "Kaos Basic", category: "Unisex", size: "L", color: "Hitam", price: 75000, stock: 20, iconType: "tshirt" },
+      { id: "prod-3", code: "P003", name: "Hijab Voal", category: "Wanita", size: "All Size", color: "Coklat", price: 65000, stock: 18, iconType: "hijab" },
+      { id: "prod-4", code: "P004", name: "Celana Jeans", category: "Pria", size: "32", color: "Biru", price: 180000, stock: 10, iconType: "pants" },
+      { id: "prod-5", code: "P005", name: "Dress Casual", category: "Wanita", size: "M", color: "Maroon", price: 150000, stock: 8, iconType: "dress" },
+    ];
+
+    let categories = loadData(CATEGORY_STORAGE_KEY, INITIAL_CATEGORIES);
+    let products = loadData(PRODUCT_STORAGE_KEY, INITIAL_PRODUCTS);
+    let editingCategoryId = null;
+    let editingProductId = null;
+
+    const sidebar = document.getElementById("sidebar");
+    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const kategoriSection = document.getElementById("kategoriSection");
+    const produkSection = document.getElementById("produkSection");
+    const otherSection = document.getElementById("otherSection");
+    const otherTitle = document.getElementById("otherTitle");
+    const otherSubtitle = document.getElementById("otherSubtitle");
+    const backToCategoryBtn = document.getElementById("backToCategoryBtn");
+    const backToProductBtn = document.getElementById("backToProductBtn");
+
+    // Category DOM
+    const categoryForm = document.getElementById("categoryForm");
+    const categoryInput = document.getElementById("categoryInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const categoryTableBody = document.getElementById("categoryTableBody");
+
+    // Product DOM
+    const productSearchInput = document.getElementById("productSearchInput");
+    const openAddProductBtn = document.getElementById("openAddProductBtn");
+    const productTableBody = document.getElementById("productTableBody");
+
+    // Product Modal DOM
+    const productModal = document.getElementById("productModal");
+    const productModalTitle = document.getElementById("productModalTitle");
+    const productModalForm = document.getElementById("productModalForm");
+    const prodCode = document.getElementById("prodCode");
+    const prodName = document.getElementById("prodName");
+    const prodCategory = document.getElementById("prodCategory");
+    const prodSize = document.getElementById("prodSize");
+    const prodColor = document.getElementById("prodColor");
+    const prodPrice = document.getElementById("prodPrice");
+    const prodStock = document.getElementById("prodStock");
+    const prodIcon = document.getElementById("prodIcon");
+    const productModalError = document.getElementById("productModalError");
+    const cancelProductModalBtn = document.getElementById("cancelProductModalBtn");
+
+    function loadData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      localStorage.setItem(key, JSON.stringify(fallback));
+      return fallback.map((item) => ({ ...item }));
+    }
+
+    function saveCategories() {
+      localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(categories));
+    }
+
+    function saveProducts() {
+      localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(products));
+    }
+
+    function getIconSvg(type) {
+      if (type === "dress") {
+        return '<svg viewBox="0 0 36 36" fill="none"><path d="M13 6L15 11H21L23 6L26 8L23 14L27 30H9L13 14L10 8L13 6Z" fill="#8B2233"/></svg>';
+      }
+      if (type === "hijab") {
+        return '<svg viewBox="0 0 36 36" fill="none"><path d="M18 5C11.5 5 8 10 8 17C8 23.5 11 29.5 18 31C25 29.5 28 23.5 28 17C28 10 24.5 5 18 5Z" fill="#8D6346"/><ellipse cx="18" cy="16" rx="5.5" ry="6.5" fill="#F5EFE6"/></svg>';
+      }
+      if (type === "pants") {
+        return '<svg viewBox="0 0 36 36" fill="none"><path d="M11 6H25L27 30H20L18 17L16 30H9L11 6Z" fill="#346596"/></svg>';
+      }
+      if (type === "jacket") {
+        return '<svg viewBox="0 0 36 36" fill="none"><path d="M12 6L18 9L24 6L30 12L27 17L25 15V30H11V15L9 17L6 12L12 6Z" fill="#2F4E73"/></svg>';
+      }
+      if (type === "tshirt") {
+        return '<svg viewBox="0 0 36 36" fill="none"><path d="M12 7C14 9.5 22 9.5 24 7L30 11L27 17L24 15V29H12V15L9 17L6 11L12 7Z" fill="#2D2A28"/></svg>';
+      }
+      return '<svg viewBox="0 0 36 36" fill="none"><path d="M13 6L18 10L23 6L29 11L27 17L24 15V30H12V15L9 17L7 11L13 6Z" fill="#FFFFFF" stroke="#D4C9BA" stroke-width="1.2"/><path d="M18 10V29" stroke="#E0D6C8" stroke-width="1.2"/></svg>';
+    }
+
+    function formatRupiah(amount) {
+      return "Rp" + Number(amount || 0).toLocaleString("id-ID");
+    }
+
+    function showError(el, message) {
+      if (!message) {
+        el.textContent = "";
+        el.classList.remove("visible");
+      } else {
+        el.textContent = message;
+        el.classList.add("visible");
+      }
+    }
+
+    function getCategoryCount(catName, fallbackCount) {
+      const count = products.filter(
+        (p) => p.category.toLowerCase() === catName.toLowerCase()
+      ).length;
+      return products.length > 0 ? count : (fallbackCount ?? 0);
+    }
+
+    // --- Category Rendering & Actions ---
+    function renderCategories() {
+      categoryTableBody.innerHTML = "";
+
+      if (categories.length === 0) {
+        const emptyRow = document.createElement("tr");
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 3;
+        emptyCell.className = "empty-state";
+        emptyCell.textContent = "Belum ada kategori pakaian. Silakan tambah kategori baru.";
+        emptyRow.appendChild(emptyCell);
+        categoryTableBody.appendChild(emptyRow);
+        return;
+      }
+
+      categories.forEach((category) => {
+        const tr = document.createElement("tr");
+        const nameTd = document.createElement("td");
+
+        if (editingCategoryId === category.id) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "edit-input";
+          input.value = category.name;
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitCategoryEdit(category.id, input.value);
+            } else if (event.key === "Escape") {
+              cancelCategoryEdit();
+            }
+          });
+          nameTd.appendChild(input);
+          requestAnimationFrame(() => input.focus());
+        } else {
+          nameTd.textContent = category.name;
+        }
+
+        const countTd = document.createElement("td");
+        countTd.textContent = String(getCategoryCount(category.name, category.productCount));
+
+        const actionTd = document.createElement("td");
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "actions";
+
+        if (editingCategoryId === category.id) {
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "btn-save";
+          saveBtn.textContent = "Simpan";
+          saveBtn.addEventListener("click", () => {
+            const editField = nameTd.querySelector(".edit-input");
+            commitCategoryEdit(category.id, editField ? editField.value : category.name);
+          });
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-edit";
+          cancelBtn.textContent = "Batal";
+          cancelBtn.addEventListener("click", cancelCategoryEdit);
+
+          actionsDiv.appendChild(saveBtn);
+          actionsDiv.appendChild(cancelBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn-edit";
+          editBtn.textContent = "Ubah";
+          editBtn.addEventListener("click", () => {
+            editingCategoryId = category.id;
+            showError(errorMsg, "");
+            renderCategories();
+          });
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn-delete";
+          deleteBtn.textContent = "Hapus";
+          deleteBtn.addEventListener("click", () => {
+            categories = categories.filter((c) => c.id !== category.id);
+            if (editingCategoryId === category.id) editingCategoryId = null;
+            saveCategories();
+            renderCategories();
+          });
+
+          actionsDiv.appendChild(editBtn);
+          actionsDiv.appendChild(deleteBtn);
+        }
+
+        actionTd.appendChild(actionsDiv);
+        tr.appendChild(nameTd);
+        tr.appendChild(countTd);
+        tr.appendChild(actionTd);
+        categoryTableBody.appendChild(tr);
+      });
+    }
+
+    function cancelCategoryEdit() {
+      editingCategoryId = null;
+      showError(errorMsg, "");
+      renderCategories();
+    }
+
+    function commitCategoryEdit(id, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) {
+        showError(errorMsg, "Nama kategori tidak boleh kosong.");
+        return;
+      }
+      const exists = categories.some(
+        (cat) => cat.id !== id && cat.name.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (exists) {
+        showError(errorMsg, "Kategori dengan nama tersebut sudah ada.");
+        return;
+      }
+
+      const oldCat = categories.find((c) => c.id === id);
+      categories = categories.map((cat) => (cat.id === id ? { ...cat, name: trimmed } : cat));
+      if (oldCat && oldCat.name !== trimmed) {
+        products = products.map((p) =>
+          p.category === oldCat.name ? { ...p, category: trimmed } : p
+        );
+        saveProducts();
+      }
+      editingCategoryId = null;
+      saveCategories();
+      showError(errorMsg, "");
+      renderCategories();
+      renderProducts();
+    }
+
+    // --- Product Rendering & Actions ---
+    function renderProducts() {
+      const query = productSearchInput.value.trim().toLowerCase();
+      const filtered = query
+        ? products.filter(
+            (p) =>
+              p.name.toLowerCase().includes(query) ||
+              (p.code || "").toLowerCase().includes(query) ||
+              p.category.toLowerCase().includes(query) ||
+              p.color.toLowerCase().includes(query)
+          )
+        : products;
+
+      productTableBody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const emptyRow = document.createElement("tr");
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 6;
+        emptyCell.className = "empty-state";
+        emptyCell.textContent = query
+          ? "Produk yang dicari tidak ditemukan."
+          : "Belum ada data produk. Klik Tambah produk untuk menambahkan.";
+        emptyRow.appendChild(emptyCell);
+        productTableBody.appendChild(emptyRow);
+        return;
+      }
+
+      filtered.forEach((product) => {
+        const tr = document.createElement("tr");
+
+        const fotoTd = document.createElement("td");
+        const thumb = document.createElement("div");
+        thumb.className = "product-thumb";
+        thumb.innerHTML = getIconSvg(product.iconType);
+        fotoTd.appendChild(thumb);
+
+        const infoTd = document.createElement("td");
+        const nameEl = document.createElement("div");
+        nameEl.className = "product-name";
+        nameEl.textContent = product.name;
+        const metaEl = document.createElement("div");
+        metaEl.className = "product-meta";
+        metaEl.textContent = `${product.code || "—"} · ${product.size} · ${product.color}`;
+        infoTd.appendChild(nameEl);
+        infoTd.appendChild(metaEl);
+
+        const catTd = document.createElement("td");
+        catTd.textContent = product.category;
+
+        const priceTd = document.createElement("td");
+        priceTd.textContent = formatRupiah(product.price);
+
+        const stockTd = document.createElement("td");
+        stockTd.textContent = String(product.stock);
+
+        const actionTd = document.createElement("td");
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-edit";
+        editBtn.textContent = "Ubah";
+        editBtn.addEventListener("click", () => openProductModal(product));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn-delete";
+        deleteBtn.textContent = "Hapus";
+        deleteBtn.addEventListener("click", () => {
+          products = products.filter((p) => p.id !== product.id);
+          saveProducts();
+          renderProducts();
+          renderCategories();
+        });
+
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(deleteBtn);
+        actionTd.appendChild(actionsDiv);
+
+        tr.appendChild(fotoTd);
+        tr.appendChild(infoTd);
+        tr.appendChild(catTd);
+        tr.appendChild(priceTd);
+        tr.appendChild(stockTd);
+        tr.appendChild(actionTd);
+        productTableBody.appendChild(tr);
+      });
+    }
+
+    function populateCategorySelect(selectedValue) {
+      prodCategory.innerHTML = "";
+      const list = categories.length > 0 ? categories : INITIAL_CATEGORIES;
+      list.forEach((cat) => {
+        const opt = document.createElement("option");
+        opt.value = cat.name;
+        opt.textContent = cat.name;
+        prodCategory.appendChild(opt);
+      });
+      if (selectedValue) {
+        prodCategory.value = selectedValue;
+      }
+    }
+
+    function getNextProductCode() {
+      const maxNum = products.reduce((max, item) => {
+        const match = (item.code || "").match(/\d+/);
+        return Math.max(max, match ? Number(match[0]) : 0);
+      }, products.length);
+      return "P" + String(maxNum + 1).padStart(3, "0");
+    }
+
+    function openProductModal(product) {
+      if (product) {
+        editingProductId = product.id;
+        productModalTitle.textContent = "Ubah data produk";
+        prodCode.value = product.code || "";
+        prodName.value = product.name;
+        populateCategorySelect(product.category);
+        prodSize.value = product.size;
+        prodColor.value = product.color;
+        prodPrice.value = String(product.price);
+        prodStock.value = String(product.stock);
+        prodIcon.value = product.iconType || "shirt";
+      } else {
+        editingProductId = null;
+        productModalTitle.textContent = "Tambah produk baru";
+        prodCode.value = getNextProductCode();
+        prodName.value = "";
+        populateCategorySelect();
+        prodSize.value = "M";
+        prodColor.value = "";
+        prodPrice.value = "";
+        prodStock.value = "";
+        prodIcon.value = "shirt";
+      }
+      showError(productModalError, "");
+      productModal.classList.add("open");
+      requestAnimationFrame(() => prodName.focus());
+    }
+
+    function closeProductModal() {
+      productModal.classList.remove("open");
+      editingProductId = null;
+      showError(productModalError, "");
+    }
+
+    // --- Tab Switching ---
+    function switchTab(tab) {
+      navButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+
+      kategoriSection.style.display = tab === "kategori" ? "block" : "none";
+      produkSection.style.display = tab === "produk" ? "block" : "none";
+      otherSection.style.display =
+        tab !== "kategori" && tab !== "produk" ? "block" : "none";
+
+      if (tab === "ringkasan" || tab === "transaksi") {
+        const label = tab === "ringkasan" ? "Ringkasan" : "Riwayat transaksi";
+        otherTitle.textContent = label;
+        otherSubtitle.textContent = "Bagian " + label;
+      }
+
+      sidebar.classList.remove("open");
+      mobileMenuBtn.textContent = "Menu";
+    }
+
+    // --- Event Listeners ---
+    categoryForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const trimmed = categoryInput.value.trim();
+      if (!trimmed) {
+        showError(errorMsg, "Nama kategori tidak boleh kosong.");
+        return;
+      }
+      const exists = categories.some(
+        (cat) => cat.name.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (exists) {
+        showError(errorMsg, "Kategori dengan nama tersebut sudah ada.");
+        return;
+      }
+      categories.push({ id: "cat-" + Date.now(), name: trimmed, productCount: 0 });
+      saveCategories();
+      categoryInput.value = "";
+      showError(errorMsg, "");
+      renderCategories();
+    });
+
+    categoryInput.addEventListener("input", () => {
+      if (errorMsg.classList.contains("visible")) showError(errorMsg, "");
+    });
+
+    productSearchInput.addEventListener("input", renderProducts);
+    openAddProductBtn.addEventListener("click", () => openProductModal(null));
+    cancelProductModalBtn.addEventListener("click", closeProductModal);
+
+    productModal.addEventListener("click", (event) => {
+      if (event.target === productModal) closeProductModal();
+    });
+
+    productModalForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const nameVal = prodName.value.trim();
+      const codeVal = prodCode.value.trim() || getNextProductCode();
+      const priceVal = Number(prodPrice.value);
+      const stockVal = Number(prodStock.value);
+
+      if (!nameVal) {
+        showError(productModalError, "Nama produk wajib diisi.");
+        return;
+      }
+      if (prodPrice.value === "" || Number.isNaN(priceVal) || priceVal < 0) {
+        showError(productModalError, "Harga produk harus berupa angka valid.");
+        return;
+      }
+      if (prodStock.value === "" || Number.isNaN(stockVal) || stockVal < 0) {
+        showError(productModalError, "Stok produk harus berupa angka valid.");
+        return;
+      }
+
+      const payload = {
+        code: codeVal,
+        name: nameVal,
+        category: prodCategory.value || "Unisex",
+        size: prodSize.value.trim() || "All Size",
+        color: prodColor.value.trim() || "Netral",
+        price: Math.max(0, Math.round(priceVal)),
+        stock: Math.max(0, Math.round(stockVal)),
+        iconType: prodIcon.value || "shirt",
+      };
+
+      if (editingProductId) {
+        products = products.map((p) =>
+          p.id === editingProductId ? { ...payload, id: editingProductId } : p
+        );
+      } else {
+        products.push({ ...payload, id: "prod-" + Date.now() });
+      }
+
+      saveProducts();
+      closeProductModal();
+      renderProducts();
+      renderCategories();
+    });
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    backToCategoryBtn.addEventListener("click", () => switchTab("kategori"));
+    backToProductBtn.addEventListener("click", () => switchTab("produk"));
+
+    mobileMenuBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+      mobileMenuBtn.textContent = sidebar.classList.contains("open") ? "Tutup" : "Menu";
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      if (confirm("Keluar dan reset data ke kondisi awal?")) {
+        localStorage.removeItem(CATEGORY_STORAGE_KEY);
+        localStorage.removeItem(PRODUCT_STORAGE_KEY);
+        categories = loadData(CATEGORY_STORAGE_KEY, INITIAL_CATEGORIES);
+        products = loadData(PRODUCT_STORAGE_KEY, INITIAL_PRODUCTS);
+        editingCategoryId = null;
+        productSearchInput.value = "";
+        showError(errorMsg, "");
+        renderCategories();
+        renderProducts();
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialTab = params.get("tab") === "produk" ? "produk" : "kategori";
+    switchTab(initialTab);
+    renderCategories();
+    renderProducts();
+  </script>
+</body>
+</html>

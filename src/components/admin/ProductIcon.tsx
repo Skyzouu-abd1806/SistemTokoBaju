@@ -21,6 +21,23 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
     );
   }
 
+  if (type === "hijab") {
+    return (
+      <svg
+        viewBox="0 0 36 36"
+        className="h-7 w-7"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M18 5C11.5 5 8 10 8 17C8 23.5 11 29.5 18 31C25 29.5 28 23.5 28 17C28 10 24.5 5 18 5Z"
+          fill="#8D6346"
+        />
+        <ellipse cx="18" cy="16" rx="5.5" ry="6.5" fill="#F5EFE6" />
+      </svg>
+    );
+  }
+
   if (type === "pants") {
     return (
       <svg
@@ -31,7 +48,7 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
       >
         <path
           d="M11 6H25L27 30H20L18 17L16 30H9L11 6Z"
-          fill="#9E825E"
+          fill="#346596"
         />
       </svg>
     );
@@ -63,7 +80,7 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
       >
         <path
           d="M12 7C14 9.5 22 9.5 24 7L30 11L27 17L24 15V29H12V15L9 17L6 11L12 7Z"
-          fill="#35302D"
+          fill="#2D2A28"
         />
       </svg>
     );
@@ -78,8 +95,11 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
     >
       <path
         d="M13 6L18 10L23 6L29 11L27 17L24 15V30H12V15L9 17L7 11L13 6Z"
-        fill="#7A5236"
+        fill="#FFFFFF"
+        stroke="#D4C9BA"
+        strokeWidth="1.2"
       />
+      <path d="M18 10V29" stroke="#E0D6C8" strokeWidth="1.2" />
     </svg>
   );
 }

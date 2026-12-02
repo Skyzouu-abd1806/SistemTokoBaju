@@ -60,12 +60,32 @@ export function AdminDashboard() {
     ]);
   }
 
+  function handleUpdateCategory(id: string, name: string) {
+    const existing = categories.find((cat) => cat.id === id);
+    updateCategories(
+      categories.map((cat) => (cat.id === id ? { ...cat, name } : cat))
+    );
+    if (existing && existing.name !== name) {
+      updateProducts(
+        products.map((prod) =>
+          prod.category === existing.name ? { ...prod, category: name } : prod
+        )
+      );
+    }
+  }
+
   function handleDeleteCategory(id: string) {
     updateCategories(categories.filter((cat) => cat.id !== id));
   }
 
   function handleAddProduct(product: Omit<Product, "id">) {
     updateProducts([...products, { ...product, id: `prod-${Date.now()}` }]);
+  }
+
+  function handleUpdateProduct(id: string, updated: Omit<Product, "id">) {
+    updateProducts(
+      products.map((prod) => (prod.id === id ? { ...updated, id } : prod))
+    );
   }
 
   function handleUpdateStock(id: string, delta: number) {
@@ -109,6 +129,7 @@ export function AdminDashboard() {
           <CategoriesView
             categories={categories}
             onAddCategory={handleAddCategory}
+            onUpdateCategory={handleUpdateCategory}
             onDeleteCategory={handleDeleteCategory}
           />
         )}
@@ -117,6 +138,7 @@ export function AdminDashboard() {
             products={products}
             categories={categories}
             onAddProduct={handleAddProduct}
+            onUpdateProduct={handleUpdateProduct}
             onUpdateStock={handleUpdateStock}
             onDeleteProduct={handleDeleteProduct}
           />
