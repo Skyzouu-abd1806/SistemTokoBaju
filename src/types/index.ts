@@ -20,10 +20,14 @@ export interface Product {
 }
 
 export interface TransactionItem {
+  id: string;
+  productCode: string;
   productName: string;
-  variant: string;
+  size: string;
+  color: string;
   quantity: number;
   price: number;
+  subtotal: number;
 }
 
 export interface Transaction {
@@ -31,7 +35,8 @@ export interface Transaction {
   invoiceNumber: string;
   date: string;
   cashier: string;
-  paymentMethod: "Tunai" | "QRIS" | "Transfer";
   items: TransactionItem[];
   total: number;
+  paid: number;
+  change: number;
 }

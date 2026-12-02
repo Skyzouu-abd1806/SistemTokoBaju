@@ -20,23 +20,46 @@ const STORAGE_KEYS = {
   transactions: "toko_pakaian_transactions",
 };
 
-export function AdminDashboard() {
+interface AdminDashboardProps {
+  initialTab?: AdminTab;
+}
+
+export function AdminDashboard({
+  initialTab = "ringkasan",
+}: AdminDashboardProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<AdminTab>("ringkasan");
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [transactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
+  const [transactions, setTransactions] = useState<Transaction[]>(
+    INITIAL_TRANSACTIONS
+  );
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     try {
       const savedCategories = localStorage.getItem(STORAGE_KEYS.categories);
       const savedProducts = localStorage.getItem(STORAGE_KEYS.products);
+      const savedTransactions = localStorage.getItem(STORAGE_KEYS.transactions);
       if (savedCategories) {
         setCategories(JSON.parse(savedCategories) as Category[]);
       }
       if (savedProducts) {
         setProducts(JSON.parse(savedProducts) as Product[]);
+      }
+      if (savedTransactions) {
+        const parsed = JSON.parse(savedTransactions) as Transaction[];
+        if (
+          Array.isArray(parsed) &&
+          parsed.every(
+            (trx) =>
+              typeof trx.paid === "number" &&
+              typeof trx.change === "number" &&
+              Array.isArray(trx.items)
+          )
+        ) {
+          setTransactions(parsed);
+        }
       }
     } catch {
       // Ignore invalid localStorage state and keep defaults
