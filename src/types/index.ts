@@ -6,17 +6,19 @@ export interface Category {
   id: string;
   name: string;
   description: string;
+  productCount?: number;
 }
 
 export interface Product {
   id: string;
+  code?: string;
   name: string;
   category: string;
   size: string;
   color: string;
   price: number;
   stock: number;
-  iconType?: "dress" | "shirt" | "tshirt" | "pants" | "jacket";
+  iconType?: "dress" | "shirt" | "tshirt" | "pants" | "jacket" | "hijab";
 }
 
 export interface TransactionItem {
