@@ -13,6 +13,10 @@ export default async function AdminPage() {
   const cookieStore = await cookies();
   const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
+  if (session === "kasir") {
+    redirect("/kasir");
+  }
+
   if (session !== "admin") {
     redirect("/");
   }

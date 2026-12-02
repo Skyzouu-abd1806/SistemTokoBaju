@@ -65,8 +65,17 @@ export function SummaryView({ products, transactions }: SummaryViewProps) {
                 className="flex items-center justify-between gap-4 border-b border-dotted border-[#4a392a]/70 py-3"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f5efe6]">
-                    <ProductIcon type={product.iconType} />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#fbe9cf]">
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ProductIcon type={product.iconType} />
+                    )}
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-[#faf6f0]">

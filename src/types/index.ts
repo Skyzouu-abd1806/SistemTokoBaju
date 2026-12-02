@@ -2,6 +2,8 @@ export type ClothingSize = "XS" | "S" | "M" | "L" | "XL" | "XXL" | "30" | "32" |
 
 export type AdminTab = "ringkasan" | "kategori" | "produk" | "transaksi";
 
+export type KasirTab = "transaksi" | "riwayat";
+
 export interface Category {
   id: string;
   name: string;
@@ -19,6 +21,7 @@ export interface Product {
   price: number;
   stock: number;
   iconType?: "dress" | "shirt" | "tshirt" | "pants" | "jacket" | "hijab";
+  imageUrl?: string;
 }
 
 export interface TransactionItem {

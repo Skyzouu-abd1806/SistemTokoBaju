@@ -2,20 +2,27 @@ import type { Product } from "@/types";
 
 interface ProductIconProps {
   type?: Product["iconType"];
+  className?: string;
 }
 
-export function ProductIcon({ type = "shirt" }: ProductIconProps) {
+export function ProductIcon({
+  type = "shirt",
+  className = "h-7 w-7",
+}: ProductIconProps) {
   if (type === "dress") {
     return (
       <svg
-        viewBox="0 0 36 36"
-        className="h-7 w-7"
+        viewBox="0 0 64 64"
+        className={className}
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M13 6L15 11H21L23 6L26 8L23 14L27 30H9L13 14L10 8L13 6Z"
-          fill="#8B2233"
+          d="M24 8H40L39 20L49 56H15L25 20L24 8Z"
+          fill="#8B2435"
+          stroke="#6F1B29"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -24,16 +31,18 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
   if (type === "hijab") {
     return (
       <svg
-        viewBox="0 0 36 36"
-        className="h-7 w-7"
+        viewBox="0 0 64 64"
+        className={className}
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M18 5C11.5 5 8 10 8 17C8 23.5 11 29.5 18 31C25 29.5 28 23.5 28 17C28 10 24.5 5 18 5Z"
-          fill="#8D6346"
+          d="M32 7C19.5 7 12 16.5 12 30.5C12 43.5 18 55 32 57C46 55 52 43.5 52 30.5C52 16.5 44.5 7 32 7Z"
+          fill="#8E6345"
+          stroke="#755037"
+          strokeWidth="1.2"
         />
-        <ellipse cx="18" cy="16" rx="5.5" ry="6.5" fill="#F5EFE6" />
+        <ellipse cx="32" cy="28" rx="10" ry="12" fill="#FBEBD3" />
       </svg>
     );
   }
@@ -41,14 +50,17 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
   if (type === "pants") {
     return (
       <svg
-        viewBox="0 0 36 36"
-        className="h-7 w-7"
+        viewBox="0 0 64 64"
+        className={className}
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M11 6H25L27 30H20L18 17L16 30H9L11 6Z"
-          fill="#346596"
+          d="M19 8H45L48 56H35.5L32 30L28.5 56H16L19 8Z"
+          fill="#3E74AC"
+          stroke="#2F5B88"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -57,15 +69,19 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
   if (type === "jacket") {
     return (
       <svg
-        viewBox="0 0 36 36"
-        className="h-7 w-7"
+        viewBox="0 0 64 64"
+        className={className}
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M12 6L18 9L24 6L30 12L27 17L25 15V30H11V15L9 17L6 12L12 6Z"
-          fill="#2F4E73"
+          d="M21 10L32 15L43 10L54 20L48 29L44 25V55H20V25L16 29L10 20L21 10Z"
+          fill="#304E73"
+          stroke="#223955"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
         />
+        <path d="M32 15V55" stroke="#1E324B" strokeWidth="1.4" />
       </svg>
     );
   }
@@ -73,14 +89,17 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
   if (type === "tshirt") {
     return (
       <svg
-        viewBox="0 0 36 36"
-        className="h-7 w-7"
+        viewBox="0 0 64 64"
+        className={className}
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M12 7C14 9.5 22 9.5 24 7L30 11L27 17L24 15V29H12V15L9 17L6 11L12 7Z"
-          fill="#2D2A28"
+          d="M22 11C25.5 15.5 38.5 15.5 42 11L54 18.5L48.5 29L43.5 25.5V54H20.5V25.5L15.5 29L10 18.5L22 11Z"
+          fill="#2B2927"
+          stroke="#1C1A19"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -88,18 +107,22 @@ export function ProductIcon({ type = "shirt" }: ProductIconProps) {
 
   return (
     <svg
-      viewBox="0 0 36 36"
-      className="h-7 w-7"
+      viewBox="0 0 64 64"
+      className={className}
       fill="none"
       aria-hidden="true"
     >
       <path
-        d="M13 6L18 10L23 6L29 11L27 17L24 15V30H12V15L9 17L7 11L13 6Z"
-        fill="#FFFFFF"
-        stroke="#D4C9BA"
-        strokeWidth="1.2"
+        d="M23 9L32 16.5L41 9L54 19L47.5 28.5L43.5 25V55H20.5V25L16.5 28.5L10 19L23 9Z"
+        fill="#F6F3EE"
+        stroke="#C9C0B5"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
       />
-      <path d="M18 10V29" stroke="#E0D6C8" strokeWidth="1.2" />
+      <path d="M32 16.5V55" stroke="#D5CCC0" strokeWidth="1.2" />
+      <circle cx="32" cy="24" r="1.5" fill="#231407" />
+      <circle cx="32" cy="33" r="1.5" fill="#231407" />
+      <circle cx="32" cy="42" r="1.5" fill="#231407" />
     </svg>
   );
 }

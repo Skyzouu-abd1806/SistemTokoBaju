@@ -6,9 +6,13 @@ import type { Transaction } from "@/types";
 
 interface TransactionsViewProps {
   transactions: Transaction[];
+  title?: string;
 }
 
-export function TransactionsView({ transactions }: TransactionsViewProps) {
+export function TransactionsView({
+  transactions,
+  title = "Riwayat transaksi",
+}: TransactionsViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTransaction, setSelectedTransaction] =
     useState<Transaction | null>(null);
@@ -49,7 +53,7 @@ export function TransactionsView({ transactions }: TransactionsViewProps) {
   return (
     <div>
       <h2 className="font-[Georgia,Cambria,'Times_New_Roman',Times,serif] text-2xl font-bold tracking-tight text-[#faf6f0] sm:text-[26px]">
-        Riwayat transaksi
+        {title}
       </h2>
 
       {/* Search bar matching reference layout */}

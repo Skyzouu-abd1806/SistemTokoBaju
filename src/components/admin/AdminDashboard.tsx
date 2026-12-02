@@ -7,18 +7,19 @@ import {
   INITIAL_PRODUCTS,
   INITIAL_TRANSACTIONS,
 } from "@/lib/mock-store-data";
+import {
+  loadStoredCategories,
+  loadStoredProducts,
+  loadStoredTransactions,
+  saveStoredCategories,
+  saveStoredProducts,
+} from "@/lib/store-storage";
 import type { AdminTab, Category, Product, Transaction } from "@/types";
 import { AdminSidebar } from "./AdminSidebar";
 import { CategoriesView } from "./CategoriesView";
 import { ProductsView } from "./ProductsView";
 import { SummaryView } from "./SummaryView";
 import { TransactionsView } from "./TransactionsView";
-
-const STORAGE_KEYS = {
-  categories: "toko_pakaian_categories",
-  products: "toko_pakaian_products",
-  transactions: "toko_pakaian_transactions",
-};
 
 interface AdminDashboardProps {
   initialTab?: AdminTab;
@@ -37,43 +38,19 @@ export function AdminDashboard({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedCategories = localStorage.getItem(STORAGE_KEYS.categories);
-      const savedProducts = localStorage.getItem(STORAGE_KEYS.products);
-      const savedTransactions = localStorage.getItem(STORAGE_KEYS.transactions);
-      if (savedCategories) {
-        setCategories(JSON.parse(savedCategories) as Category[]);
-      }
-      if (savedProducts) {
-        setProducts(JSON.parse(savedProducts) as Product[]);
-      }
-      if (savedTransactions) {
-        const parsed = JSON.parse(savedTransactions) as Transaction[];
-        if (
-          Array.isArray(parsed) &&
-          parsed.every(
-            (trx) =>
-              typeof trx.paid === "number" &&
-              typeof trx.change === "number" &&
-              Array.isArray(trx.items)
-          )
-        ) {
-          setTransactions(parsed);
-        }
-      }
-    } catch {
-      // Ignore invalid localStorage state and keep defaults
-    }
+    setCategories(loadStoredCategories());
+    setProducts(loadStoredProducts());
+    setTransactions(loadStoredTransactions());
   }, []);
 
   function updateCategories(next: Category[]) {
     setCategories(next);
-    localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(next));
+    saveStoredCategories(next);
   }
 
   function updateProducts(next: Product[]) {
     setProducts(next);
-    localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(next));
+    saveStoredProducts(next);
   }
 
   function handleAddCategory(category: Omit<Category, "id">) {
