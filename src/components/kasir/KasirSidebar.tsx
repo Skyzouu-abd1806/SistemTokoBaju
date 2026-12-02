@@ -76,8 +76,8 @@ export function KasirSidebar({
           })}
         </nav>
 
-        <div className="mt-8 border-t border-[#231407]/10 pt-4 md:mt-auto">
-          <p className="px-3.5 text-xs font-medium text-[#5a4219]">
+        <div className="mt-8 pt-2">
+          <p className="px-3.5 text-xs font-medium text-[#6c5222]">
             Kasir Toko
           </p>
           <button

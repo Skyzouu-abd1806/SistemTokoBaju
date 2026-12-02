@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { TransactionReceiptModal } from "@/components/TransactionReceiptModal";
 import { ProductIcon } from "@/components/admin/ProductIcon";
 import { formatRupiah } from "@/lib/format";
 import type { Category, Product, Transaction } from "@/types";
@@ -87,19 +88,6 @@ export function KasirTransactionView({
     isPaidValidNumber && numericPaid < totalAmount
       ? totalAmount - numericPaid
       : 0;
-
-  useEffect(() => {
-    if (!receiptTransaction) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setReceiptTransaction(null);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [receiptTransaction]);
 
   function getCartQuantity(productId: string): number {
     return cart.find((item) => item.productId === productId)?.quantity ?? 0;
@@ -484,80 +472,12 @@ export function KasirTransactionView({
       </div>
 
       {/* Receipt modal after successful checkout */}
-      {receiptTransaction && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="receipt-modal-title"
-          onClick={() => setReceiptTransaction(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[460px] rounded-2xl border border-[#49382a]/80 bg-[#2a1f16] p-6 text-[#faf6f0] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
-          >
-            <h3
-              id="receipt-modal-title"
-              className="font-[Georgia,Cambria,'Times_New_Roman',Times,serif] text-2xl font-bold tracking-tight text-[#faf6f0]"
-            >
-              {receiptTransaction.invoiceNumber}
-            </h3>
-            <p className="mt-1.5 text-xs text-[#bfa98e]">
-              {receiptTransaction.date} · kasir {receiptTransaction.cashier}
-            </p>
-
-            <div className="mt-5 rounded-xl bg-[#382a1d] px-5 py-4">
-              <ul className="space-y-2.5">
-                {receiptTransaction.items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-4 text-sm text-[#f5efe6]"
-                  >
-                    <span>
-                      {item.productName} ({item.size}, {item.color}) x
-                      {item.quantity}
-                    </span>
-                    <span className="shrink-0 tabular-nums">
-                      {formatRupiah(item.subtotal)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <hr className="my-3.5 border-0 border-t border-dashed border-[#bfa98e]/45" />
-
-              <div className="space-y-2.5 text-sm">
-                <div className="flex items-center justify-between font-bold text-[#faf6f0]">
-                  <span>Total</span>
-                  <span className="tabular-nums">
-                    {formatRupiah(receiptTransaction.total)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[#f5efe6]">
-                  <span>Dibayar</span>
-                  <span className="tabular-nums">
-                    {formatRupiah(receiptTransaction.paid)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[#f5efe6]">
-                  <span>Kembalian</span>
-                  <span className="tabular-nums">
-                    {formatRupiah(receiptTransaction.change)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setReceiptTransaction(null)}
-              className="mt-5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#f7bc59] via-[#f49a40] to-[#ec7d36] py-3 text-sm font-bold text-[#231407] transition hover:brightness-105 active:scale-[0.99]"
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+      <TransactionReceiptModal
+        transaction={receiptTransaction}
+        onClose={() => setReceiptTransaction(null)}
+        heading="Transaksi berhasil"
+        primaryButtonLabel="Transaksi baru"
+      />
     </div>
   );
 }

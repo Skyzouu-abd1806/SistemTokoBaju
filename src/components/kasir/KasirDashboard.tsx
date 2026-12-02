@@ -183,11 +183,20 @@ export function KasirDashboard({
     }
   }
 
+  function handleSelectTab(tab: KasirTab) {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      const targetPath =
+        tab === "riwayat" ? "/kasir/riwayat-transaksi" : "/kasir";
+      window.history.replaceState(null, "", targetPath);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[#211811] text-[#faf6f0] md:flex-row">
       <KasirSidebar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         onLogout={handleLogout}
         isLoggingOut={isLoggingOut}
       />
@@ -203,7 +212,7 @@ export function KasirDashboard({
         {activeTab === "riwayat" && (
           <TransactionsView
             transactions={cashierTransactions}
-            title="Riwayat saya"
+            title="Riwayat transaksi"
           />
         )}
       </main>

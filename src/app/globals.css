@@ -6,3 +6,31 @@
       Roboto, sans-serif;
   }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .receipt-print-overlay,
+  .receipt-print-overlay .receipt-print-card,
+  .receipt-print-overlay .receipt-print-card * {
+    visibility: visible;
+  }
+
+  .receipt-print-overlay {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  .receipt-print-card {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    border: 1px solid #d9ccb9 !important;
+  }
+}
