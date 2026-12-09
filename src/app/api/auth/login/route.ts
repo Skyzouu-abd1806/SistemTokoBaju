@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
-import {
-  ADMIN_PASSWORD,
-  ADMIN_USERNAME,
-  KASIR_PASSWORD,
-  KASIR_USERNAME,
-  SESSION_COOKIE_NAME,
-} from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { SESSION_COOKIE_NAME } from "@/lib/auth";
+
+const EMAIL_DOMAIN = "tokopakaian.test";
 
 export async function POST(request: Request) {
   try {
@@ -17,44 +14,58 @@ export async function POST(request: Request) {
     const username = (body.username ?? "").trim().toLowerCase();
     const password = body.password ?? "";
 
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      const response = NextResponse.json({
-        ok: true,
-        role: "admin",
-        redirectTo: "/admin",
-      });
+    const gagal = () =>
+      NextResponse.json(
+        { ok: false, message: "Username atau password salah." },
+        { status: 401 }
+      );
 
-      response.cookies.set(SESSION_COOKIE_NAME, "admin", {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 8,
-      });
-
-      return response;
+    if (!/^[a-z0-9._-]{1,32}$/.test(username) || !password) {
+      return gagal();
     }
 
-    if (username === KASIR_USERNAME && password === KASIR_PASSWORD) {
-      const response = NextResponse.json({
-        ok: true,
-        role: "kasir",
-        redirectTo: "/kasir",
-      });
+    const supabase = await createClient();
 
-      response.cookies.set(SESSION_COOKIE_NAME, "kasir", {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 8,
-      });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: `${username}@${EMAIL_DOMAIN}`,
+      password,
+    });
 
-      return response;
+    if (error || !data.user) {
+      return gagal();
     }
 
-    return NextResponse.json(
-      { ok: false, message: "Username atau password salah." },
-      { status: 401 }
-    );
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", data.user.id)
+      .single();
+
+    if (!profile) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        { ok: false, message: "Akun belum memiliki peran." },
+        { status: 403 }
+      );
+    }
+
+    const role = profile.role as "admin" | "kasir";
+
+    const response = NextResponse.json({
+      ok: true,
+      role,
+      redirectTo: role === "admin" ? "/admin" : "/kasir",
+    });
+
+    // Sementara dipertahankan agar middleware lama tetap jalan
+    response.cookies.set(SESSION_COOKIE_NAME, role, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 8,
+    });
+
+    return response;
   } catch {
     return NextResponse.json(
       { ok: false, message: "Permintaan tidak valid." },
