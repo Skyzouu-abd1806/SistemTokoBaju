@@ -84,7 +84,8 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch {
+    } catch (err) {
+    console.error("Login error:", err);
     return NextResponse.json(
       { ok: false, message: "Permintaan tidak valid." },
       { status: 400 }
