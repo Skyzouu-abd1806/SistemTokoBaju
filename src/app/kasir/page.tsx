@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { KasirDashboard } from "@/components/kasir/KasirDashboard";
-import { SESSION_COOKIE_NAME } from "@/lib/auth";
+import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Kasir - Toko Pakaian",
@@ -10,14 +9,13 @@ export const metadata: Metadata = {
 };
 
 export default async function KasirPage() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const session = await getServerSession();
 
-  if (session === "admin") {
+  if (session?.role === "admin") {
     redirect("/admin");
   }
 
-  if (session !== "kasir") {
+  if (!session || session.role !== "kasir") {
     redirect("/");
   }
 

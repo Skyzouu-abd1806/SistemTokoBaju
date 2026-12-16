@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
-import { SESSION_COOKIE_NAME } from "@/lib/auth";
+import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Admin - Toko Pakaian",
@@ -10,14 +9,13 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const session = await getServerSession();
 
-  if (session === "kasir") {
+  if (session?.role === "kasir") {
     redirect("/kasir");
   }
 
-  if (session !== "admin") {
+  if (!session || session.role !== "admin") {
     redirect("/");
   }
 

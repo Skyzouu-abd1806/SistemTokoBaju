@@ -16,7 +16,9 @@ interface KasirTransactionViewProps {
   onCheckout: (
     items: CartEntry[],
     paidAmount: number
-  ) => { ok: true; transaction: Transaction } | { ok: false; message: string };
+  ) => Promise<
+    { ok: true; transaction: Transaction } | { ok: false; message: string }
+  >;
 }
 
 const QUICK_AMOUNTS = [50000, 100000, 250000];
@@ -31,6 +33,7 @@ export function KasirTransactionView({
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [paidInput, setPaidInput] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [receiptTransaction, setReceiptTransaction] =
     useState<Transaction | null>(null);
 
@@ -164,7 +167,7 @@ export function KasirTransactionView({
     setErrorMessage(null);
   }
 
-  function handlePayNow() {
+  async function handlePayNow() {
     setErrorMessage(null);
 
     if (cartDetails.length === 0) {
@@ -184,15 +187,20 @@ export function KasirTransactionView({
       return;
     }
 
-    const result = onCheckout(cart, Math.round(numericPaid));
-    if (!result.ok) {
-      setErrorMessage(result.message);
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      const result = await onCheckout(cart, Math.round(numericPaid));
+      if (!result.ok) {
+        setErrorMessage(result.message);
+        return;
+      }
 
-    setCart([]);
-    setPaidInput("");
-    setReceiptTransaction(result.transaction);
+      setCart([]);
+      setPaidInput("");
+      setReceiptTransaction(result.transaction);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -473,10 +481,11 @@ export function KasirTransactionView({
               </button>
               <button
                 type="button"
-                onClick={handlePayNow}
-                className="cursor-pointer rounded-lg bg-gradient-to-r from-[#f7bc59] via-[#f49a40] to-[#ec7d36] py-2.5 text-xs font-bold text-[#231407] transition hover:brightness-105 active:scale-[0.99]"
+                onClick={() => void handlePayNow()}
+                disabled={isSubmitting}
+                className="cursor-pointer rounded-lg bg-gradient-to-r from-[#f7bc59] via-[#f49a40] to-[#ec7d36] py-2.5 text-xs font-bold text-[#231407] transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Bayar sekarang
+                {isSubmitting ? "Memproses..." : "Bayar sekarang"}
               </button>
             </div>
           </div>

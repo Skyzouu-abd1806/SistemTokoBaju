@@ -1,65 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TransactionsView } from "@/components/admin/TransactionsView";
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_PRODUCTS,
-  INITIAL_TRANSACTIONS,
-} from "@/lib/mock-store-data";
-import {
-  loadStoredCategories,
-  loadStoredProducts,
-  loadStoredTransactions,
-  saveStoredProducts,
-  saveStoredTransactions,
-} from "@/lib/store-storage";
-import type {
-  Category,
-  KasirTab,
-  Product,
-  Transaction,
-  TransactionItem,
-} from "@/types";
+import type { Category, KasirTab, Product, Transaction } from "@/types";
 import { KasirSidebar } from "./KasirSidebar";
 import {
   KasirTransactionView,
   type CartEntry,
 } from "./KasirTransactionView";
 
-const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
-function formatTransactionDate(date: Date): string {
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = SHORT_MONTHS[date.getMonth()];
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${day} ${month} ${year} ${hours}.${minutes}`;
-}
-
-function getNextInvoiceNumber(transactions: Transaction[]): string {
-  const maxNum = transactions.reduce((max, trx) => {
-    const match = trx.invoiceNumber.match(/(\d+)$/);
-    const num = match ? Number(match[1]) : 0;
-    return Math.max(max, num);
-  }, transactions.length);
-
-  return `TRX-${String(maxNum + 1).padStart(4, "0")}`;
+interface ApiResponse<T> {
+  ok: boolean;
+  data?: T;
+  message?: string;
 }
 
 interface KasirDashboardProps {
@@ -71,106 +25,114 @@ export function KasirDashboard({
 }: KasirDashboardProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<KasirTab>(initialTab);
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [transactions, setTransactions] =
-    useState<Transaction[]>(INITIAL_TRANSACTIONS);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const loadAllData = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const [catRes, prodRes, trxRes] = await Promise.all([
+        fetch("/api/categories", { cache: "no-store" }),
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/transactions", { cache: "no-store" }),
+      ]);
+
+      if (catRes.status === 401 || prodRes.status === 401 || trxRes.status === 401) {
+        router.push("/");
+        router.refresh();
+        return;
+      }
+
+      const [catJson, prodJson, trxJson] = (await Promise.all([
+        catRes.json(),
+        prodRes.json(),
+        trxRes.json(),
+      ])) as [
+        ApiResponse<Category[]>,
+        ApiResponse<Product[]>,
+        ApiResponse<Transaction[]>,
+      ];
+
+      if (!catRes.ok || !catJson.ok) {
+        throw new Error(catJson.message ?? "Gagal memuat data kategori.");
+      }
+      if (!prodRes.ok || !prodJson.ok) {
+        throw new Error(prodJson.message ?? "Gagal memuat data produk.");
+      }
+      if (!trxRes.ok || !trxJson.ok) {
+        throw new Error(trxJson.message ?? "Gagal memuat riwayat transaksi.");
+      }
+
+      setCategories(catJson.data ?? []);
+      setProducts(prodJson.data ?? []);
+      setTransactions(trxJson.data ?? []);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Gagal memuat data dari server."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router]);
+
   useEffect(() => {
-    setCategories(loadStoredCategories());
-    setProducts(loadStoredProducts());
-    setTransactions(loadStoredTransactions());
-  }, []);
+    void loadAllData();
+  }, [loadAllData]);
 
-  const cashierTransactions = useMemo(
-    () =>
-      transactions.filter(
-        (trx) => trx.cashier.trim().toLowerCase() === "kasir"
-      ),
-    [transactions]
-  );
-
-  function handleCheckout(
+  async function handleCheckout(
     items: CartEntry[],
     paidAmount: number
-  ):
+  ): Promise<
     | { ok: true; transaction: Transaction }
-    | { ok: false; message: string } {
-    if (items.length === 0) {
-      return { ok: false, message: "Keranjang tidak boleh kosong." };
-    }
-
-    const detailItems: TransactionItem[] = [];
-    const qtyByProductId = new Map<string, number>();
-
-    for (const entry of items) {
-      const product = products.find((p) => p.id === entry.productId);
-      if (!product) {
-        return { ok: false, message: "Produk tidak ditemukan." };
-      }
-      if (!Number.isInteger(entry.quantity) || entry.quantity <= 0) {
-        return {
-          ok: false,
-          message: `Jumlah untuk ${product.name} tidak valid.`,
-        };
-      }
-      if (entry.quantity > product.stock) {
-        return {
-          ok: false,
-          message: `Stok ${product.name} tidak mencukupi (sisa ${product.stock}).`,
-        };
-      }
-
-      qtyByProductId.set(product.id, entry.quantity);
-      detailItems.push({
-        id: `dtl-${Date.now()}-${product.id}`,
-        productCode: product.code ?? "—",
-        productName: product.name,
-        size: product.size,
-        color: product.color,
-        quantity: entry.quantity,
-        price: product.price,
-        subtotal: product.price * entry.quantity,
+    | { ok: false; message: string }
+  > {
+    try {
+      const res = await fetch("/api/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, paidAmount }),
       });
-    }
 
-    const total = detailItems.reduce((sum, item) => sum + item.subtotal, 0);
-    if (paidAmount < total) {
+      const json = (await res.json()) as ApiResponse<Transaction>;
+      if (!res.ok || !json.ok || !json.data) {
+        return {
+          ok: false,
+          message: json.message ?? "Gagal menyimpan transaksi.",
+        };
+      }
+
+      // Sinkronkan stok terbaru dan riwayat transaksi dari Supabase
+      const [prodRes, trxRes] = await Promise.all([
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/transactions", { cache: "no-store" }),
+      ]);
+
+      const [prodJson, trxJson] = (await Promise.all([
+        prodRes.json(),
+        trxRes.json(),
+      ])) as [ApiResponse<Product[]>, ApiResponse<Transaction[]>];
+
+      if (prodRes.ok && prodJson.ok && prodJson.data) {
+        setProducts(prodJson.data);
+      }
+      if (trxRes.ok && trxJson.ok && trxJson.data) {
+        setTransactions(trxJson.data);
+      }
+
+      return { ok: true, transaction: json.data };
+    } catch {
       return {
         ok: false,
-        message: "Nominal pembayaran kurang dari total transaksi.",
+        message: "Terjadi kesalahan saat menghubungi server.",
       };
     }
-
-    const newTransaction: Transaction = {
-      id: `trx-${Date.now()}`,
-      invoiceNumber: getNextInvoiceNumber(transactions),
-      date: formatTransactionDate(new Date()),
-      cashier: "kasir",
-      items: detailItems,
-      total,
-      paid: paidAmount,
-      change: paidAmount - total,
-    };
-
-    const nextProducts = products.map((product) => {
-      const purchased = qtyByProductId.get(product.id) ?? 0;
-      if (purchased === 0) return product;
-      return {
-        ...product,
-        stock: Math.max(0, product.stock - purchased),
-      };
-    });
-
-    const nextTransactions = [newTransaction, ...transactions];
-
-    setProducts(nextProducts);
-    setTransactions(nextTransactions);
-    saveStoredProducts(nextProducts);
-    saveStoredTransactions(nextTransactions);
-
-    return { ok: true, transaction: newTransaction };
   }
 
   async function handleLogout() {
@@ -193,18 +155,42 @@ export function KasirDashboard({
       />
 
       <main className="flex-1 px-6 py-7 sm:px-8 sm:py-8">
-        {activeTab === "transaksi" && (
-          <KasirTransactionView
-            products={products}
-            categories={categories}
-            onCheckout={handleCheckout}
-          />
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-xs text-[#f5c2b8]"
+          >
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              className="cursor-pointer rounded px-2 py-0.5 text-xs font-semibold text-[#faf6f0] hover:bg-white/10"
+            >
+              Tutup
+            </button>
+          </div>
         )}
-        {activeTab === "riwayat" && (
-          <TransactionsView
-            transactions={cashierTransactions}
-            title="Riwayat saya"
-          />
+
+        {isLoading ? (
+          <div className="rounded-xl border border-[#49382a]/80 bg-[#2b1f16] p-8 text-center text-sm text-[#bfa98e]">
+            Memuat data dari Supabase...
+          </div>
+        ) : (
+          <>
+            {activeTab === "transaksi" && (
+              <KasirTransactionView
+                products={products}
+                categories={categories}
+                onCheckout={handleCheckout}
+              />
+            )}
+            {activeTab === "riwayat" && (
+              <TransactionsView
+                transactions={transactions}
+                title="Riwayat saya"
+              />
+            )}
+          </>
         )}
       </main>
     </div>

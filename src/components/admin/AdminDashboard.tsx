@@ -1,25 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_PRODUCTS,
-  INITIAL_TRANSACTIONS,
-} from "@/lib/mock-store-data";
-import {
-  loadStoredCategories,
-  loadStoredProducts,
-  loadStoredTransactions,
-  saveStoredCategories,
-  saveStoredProducts,
-} from "@/lib/store-storage";
+import { useCallback, useEffect, useState } from "react";
 import type { AdminTab, Category, Product, Transaction } from "@/types";
 import { AdminSidebar } from "./AdminSidebar";
 import { CategoriesView } from "./CategoriesView";
 import { ProductsView } from "./ProductsView";
 import { SummaryView } from "./SummaryView";
 import { TransactionsView } from "./TransactionsView";
+
+interface ApiResponse<T> {
+  ok: boolean;
+  data?: T;
+  message?: string;
+}
 
 interface AdminDashboardProps {
   initialTab?: AdminTab;
@@ -30,76 +24,213 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [transactions, setTransactions] = useState<Transaction[]>(
-    INITIAL_TRANSACTIONS
-  );
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  useEffect(() => {
-    setCategories(loadStoredCategories());
-    setProducts(loadStoredProducts());
-    setTransactions(loadStoredTransactions());
-  }, []);
+  const loadAllData = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const [catRes, prodRes, trxRes] = await Promise.all([
+        fetch("/api/categories", { cache: "no-store" }),
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/transactions", { cache: "no-store" }),
+      ]);
 
-  function updateCategories(next: Category[]) {
-    setCategories(next);
-    saveStoredCategories(next);
-  }
+      if (catRes.status === 401 || prodRes.status === 401 || trxRes.status === 401) {
+        router.push("/");
+        router.refresh();
+        return;
+      }
 
-  function updateProducts(next: Product[]) {
-    setProducts(next);
-    saveStoredProducts(next);
-  }
+      const [catJson, prodJson, trxJson] = (await Promise.all([
+        catRes.json(),
+        prodRes.json(),
+        trxRes.json(),
+      ])) as [
+        ApiResponse<Category[]>,
+        ApiResponse<Product[]>,
+        ApiResponse<Transaction[]>,
+      ];
 
-  function handleAddCategory(category: Omit<Category, "id">) {
-    updateCategories([
-      ...categories,
-      { ...category, id: `cat-${Date.now()}` },
-    ]);
-  }
+      if (!catRes.ok || !catJson.ok) {
+        throw new Error(catJson.message ?? "Gagal memuat data kategori.");
+      }
+      if (!prodRes.ok || !prodJson.ok) {
+        throw new Error(prodJson.message ?? "Gagal memuat data produk.");
+      }
+      if (!trxRes.ok || !trxJson.ok) {
+        throw new Error(trxJson.message ?? "Gagal memuat riwayat transaksi.");
+      }
 
-  function handleUpdateCategory(id: string, name: string) {
-    const existing = categories.find((cat) => cat.id === id);
-    updateCategories(
-      categories.map((cat) => (cat.id === id ? { ...cat, name } : cat))
-    );
-    if (existing && existing.name !== name) {
-      updateProducts(
-        products.map((prod) =>
-          prod.category === existing.name ? { ...prod, category: name } : prod
-        )
+      setCategories(catJson.data ?? []);
+      setProducts(prodJson.data ?? []);
+      setTransactions(trxJson.data ?? []);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Gagal memuat data dari server."
       );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void loadAllData();
+  }, [loadAllData]);
+
+  async function refreshCategoriesAndProducts() {
+    const [catRes, prodRes] = await Promise.all([
+      fetch("/api/categories", { cache: "no-store" }),
+      fetch("/api/products", { cache: "no-store" }),
+    ]);
+
+    const [catJson, prodJson] = (await Promise.all([
+      catRes.json(),
+      prodRes.json(),
+    ])) as [ApiResponse<Category[]>, ApiResponse<Product[]>];
+
+    if (catRes.ok && catJson.ok && catJson.data) {
+      setCategories(catJson.data);
+    }
+    if (prodRes.ok && prodJson.ok && prodJson.data) {
+      setProducts(prodJson.data);
     }
   }
 
-  function handleDeleteCategory(id: string) {
-    updateCategories(categories.filter((cat) => cat.id !== id));
+  async function handleAddCategory(category: Omit<Category, "id">) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(category),
+      });
+      const json = (await res.json()) as ApiResponse<Category>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal menambah kategori.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat menambah kategori.");
+    }
   }
 
-  function handleAddProduct(product: Omit<Product, "id">) {
-    updateProducts([...products, { ...product, id: `prod-${Date.now()}` }]);
+  async function handleUpdateCategory(id: string, name: string) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/categories/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const json = (await res.json()) as ApiResponse<Category>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal mengubah kategori.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat mengubah kategori.");
+    }
   }
 
-  function handleUpdateProduct(id: string, updated: Omit<Product, "id">) {
-    updateProducts(
-      products.map((prod) => (prod.id === id ? { ...updated, id } : prod))
-    );
+  async function handleDeleteCategory(id: string) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/categories/${id}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as ApiResponse<null>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal menghapus kategori.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat menghapus kategori.");
+    }
   }
 
-  function handleUpdateStock(id: string, delta: number) {
-    updateProducts(
-      products.map((prod) =>
-        prod.id === id
-          ? { ...prod, stock: Math.max(0, prod.stock + delta) }
-          : prod
-      )
-    );
+  async function handleAddProduct(product: Omit<Product, "id">) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(product),
+      });
+      const json = (await res.json()) as ApiResponse<Product>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal menambah produk.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat menambah produk.");
+    }
   }
 
-  function handleDeleteProduct(id: string) {
-    updateProducts(products.filter((prod) => prod.id !== id));
+  async function handleUpdateProduct(id: string, updated: Omit<Product, "id">) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/products/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+      const json = (await res.json()) as ApiResponse<Product>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal mengubah produk.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat mengubah produk.");
+    }
+  }
+
+  async function handleUpdateStock(id: string, delta: number) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/products/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stockDelta: delta }),
+      });
+      const json = (await res.json()) as ApiResponse<Product>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal memperbarui stok.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat memperbarui stok.");
+    }
+  }
+
+  async function handleDeleteProduct(id: string) {
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/products/${id}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as ApiResponse<null>;
+      if (!res.ok || !json.ok) {
+        setErrorMessage(json.message ?? "Gagal menghapus produk.");
+        return;
+      }
+      await refreshCategoriesAndProducts();
+    } catch {
+      setErrorMessage("Terjadi kesalahan saat menghapus produk.");
+    }
   }
 
   async function handleLogout() {
@@ -122,29 +253,53 @@ export function AdminDashboard({
       />
 
       <main className="flex-1 px-6 py-7 sm:px-8 sm:py-8">
-        {activeTab === "ringkasan" && (
-          <SummaryView products={products} transactions={transactions} />
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-xs text-[#f5c2b8]"
+          >
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              className="cursor-pointer rounded px-2 py-0.5 text-xs font-semibold text-[#faf6f0] hover:bg-white/10"
+            >
+              Tutup
+            </button>
+          </div>
         )}
-        {activeTab === "kategori" && (
-          <CategoriesView
-            categories={categories}
-            onAddCategory={handleAddCategory}
-            onUpdateCategory={handleUpdateCategory}
-            onDeleteCategory={handleDeleteCategory}
-          />
-        )}
-        {activeTab === "produk" && (
-          <ProductsView
-            products={products}
-            categories={categories}
-            onAddProduct={handleAddProduct}
-            onUpdateProduct={handleUpdateProduct}
-            onUpdateStock={handleUpdateStock}
-            onDeleteProduct={handleDeleteProduct}
-          />
-        )}
-        {activeTab === "transaksi" && (
-          <TransactionsView transactions={transactions} />
+
+        {isLoading ? (
+          <div className="rounded-xl border border-[#49382a]/80 bg-[#2b1f16] p-8 text-center text-sm text-[#bfa98e]">
+            Memuat data dari Supabase...
+          </div>
+        ) : (
+          <>
+            {activeTab === "ringkasan" && (
+              <SummaryView products={products} transactions={transactions} />
+            )}
+            {activeTab === "kategori" && (
+              <CategoriesView
+                categories={categories}
+                onAddCategory={handleAddCategory}
+                onUpdateCategory={handleUpdateCategory}
+                onDeleteCategory={handleDeleteCategory}
+              />
+            )}
+            {activeTab === "produk" && (
+              <ProductsView
+                products={products}
+                categories={categories}
+                onAddProduct={handleAddProduct}
+                onUpdateProduct={handleUpdateProduct}
+                onUpdateStock={handleUpdateStock}
+                onDeleteProduct={handleDeleteProduct}
+              />
+            )}
+            {activeTab === "transaksi" && (
+              <TransactionsView transactions={transactions} />
+            )}
+          </>
         )}
       </main>
     </div>
