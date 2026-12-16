@@ -87,6 +87,11 @@ ALTER TABLE public.produk ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.penjualan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.detail_penjualan ENABLE ROW LEVEL SECURITY;
 
+-- Berikan izin penuh pada role service_role agar backend Next.js bisa membaca/menulis tabel & sequence
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
 -- ============================================================================
 -- FUNGSI ATOMIK PROSES TRANSAKSI PENJUALAN (SKPL STP.K-0006 s.d. STP.K-0010, NF-04)
 -- Memvalidasi stok, menghitung total & kembalian di server DB, mengurangi stok,
@@ -201,6 +206,8 @@ BEGIN
   RETURN v_id_penjualan;
 END;
 $$;
+
+GRANT EXECUTE ON FUNCTION public.proses_transaksi_penjualan(BIGINT, NUMERIC, JSONB) TO service_role;
 
 -- ============================================================================
 -- DATA AWAL (SEED) SESUAI SKPL LAMPIRAN C & D

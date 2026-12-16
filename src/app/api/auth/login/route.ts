@@ -44,10 +44,15 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (error) {
+      const hint =
+        error.code === "PGRST205"
+          ? " Jalankan isi file supabase/schema.sql di Supabase Dashboard → SQL Editor terlebih dahulu."
+          : "";
       return NextResponse.json(
         {
           ok: false,
-          message: `Gagal terhubung ke database Supabase: ${error.message}`,
+          code: error.code,
+          message: `Gagal terhubung ke database Supabase: ${error.message}.${hint}`,
         },
         { status: 500 }
       );
@@ -75,10 +80,14 @@ export async function POST(request: Request) {
       redirectTo,
     });
 
+    const isHttps =
+      request.headers.get("x-forwarded-proto") === "https" ||
+      request.url.startsWith("https://");
+
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       maxAge: 60 * 60 * 8,
     });
